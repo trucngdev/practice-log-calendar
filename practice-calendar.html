@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice Log</title>
+<style>
+  :root{
+    --ink:#12181a;
+    --paper:#eef2ef;
+    --line: #d7ded9;
+    --moss:#3c5a4a;
+    --amber:#c98a3e;
+    --amber-deep:#9c6423;
+    --muted:#6d7a75;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family: 'Iowan Old Style','Georgia','Palatino',serif;
+    display:flex;
+    justify-content:center;
+    padding:40px 16px;
+  }
+  .app{
+    width:100%;
+    max-width:760px;
+  }
+  .masthead{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom:14px;
+    margin-bottom:22px;
+  }
+  .masthead h1{
+    font-size:28px;
+    font-weight:600;
+    letter-spacing:0.02em;
+    margin:0;
+    cursor:pointer;
+  }
+  .masthead .sub{
+    font-family:'Courier New', monospace;
+    font-size:12px;
+    color:var(--muted);
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+  }
+  .view{ display:none; }
+  .view.active{ display:block; }
+
+  /* ---------- HOME ---------- */
+  .subject-list{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    margin-bottom:20px;
+  }
+  .subject-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:16px 18px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    cursor:pointer;
+    transition: box-shadow 0.1s ease, transform 0.1s ease;
+  }
+  .subject-card:hover{ box-shadow:0 2px 8px rgba(0,0,0,0.08); transform:translateY(-1px); }
+  .subject-card .name{
+    font-size:19px;
+    font-weight:600;
+  }
+  .subject-card .name .arrow{
+    color:var(--muted);
+    font-family:'Courier New', monospace;
+    font-size:13px;
+    margin-left:8px;
+  }
+  .subject-card .metrics{
+    display:flex;
+    gap:22px;
+    font-family:'Courier New', monospace;
+  }
+  .subject-card .metric{ text-align:right; }
+  .subject-card .metric .num{ font-size:18px; font-weight:700; color:var(--moss); }
+  .subject-card .metric .lbl{ font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; }
+
+  .empty-state{
+    border:1px dashed var(--line);
+    border-radius:4px;
+    padding:30px;
+    text-align:center;
+    color:var(--muted);
+    font-family:'Courier New', monospace;
+    font-size:13px;
+    margin-bottom:20px;
+  }
+
+  .add-subject{
+    display:flex;
+    gap:8px;
+  }
+  .add-subject input{
+    flex:1;
+    padding:11px 12px;
+    font-size:15px;
+    font-family: 'Iowan Old Style','Georgia',serif;
+    border:1px solid var(--ink);
+    border-radius:3px;
+    background:var(--card);
+  }
+  .add-subject button{
+    padding:0 20px;
+    border:1px solid var(--ink);
+    background:var(--moss);
+    color:#fff;
+    border-color:var(--moss);
+    border-radius:3px;
+    font-family:'Courier New', monospace;
+    font-size:13px;
+    cursor:pointer;
+  }
+
+  /* ---------- CALENDAR VIEW ---------- */
+  .cal-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:16px;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .back-link{
+    font-family:'Courier New', monospace;
+    font-size:12px;
+    color:var(--muted);
+    cursor:pointer;
+    text-decoration:none;
+  }
+  .back-link:hover{ color:var(--ink); }
+  .subject-switch{
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .subject-switch select{
+    font-family: 'Iowan Old Style','Georgia',serif;
+    font-size:20px;
+    font-weight:600;
+    border:none;
+    background:none;
+    color:var(--ink);
+    cursor:pointer;
+    -webkit-appearance:none;
+    appearance:none;
+    padding-right:4px;
+  }
+
+  .stats{
+    display:flex;
+    gap:0;
+    margin-bottom:26px;
+    border:1px solid var(--line);
+    background:var(--card);
+  }
+  .stat{
+    flex:1;
+    padding:14px 18px;
+    border-right:1px solid var(--line);
+  }
+  .stat:last-child{border-right:none;}
+  .stat .num{
+    font-family:'Courier New', monospace;
+    font-size:26px;
+    font-weight:700;
+    color:var(--moss);
+  }
+  .stat .lbl{
+    font-family:'Courier New', monospace;
+    font-size:10px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-top:2px;
+  }
+  .nav{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:12px;
+  }
+  .nav button{
+    background:none;
+    border:1px solid var(--ink);
+    color:var(--ink);
+    font-family:'Courier New', monospace;
+    font-size:14px;
+    padding:6px 12px;
+    cursor:pointer;
+    border-radius:2px;
+  }
+  .nav button:hover{ background:var(--ink); color:var(--paper); }
+  .nav .month-label{
+    font-size:19px;
+    font-weight:600;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap:6px;
+    margin-bottom:8px;
+  }
+  .dow{
+    font-family:'Courier New', monospace;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--muted);
+    text-align:center;
+    padding-bottom:4px;
+  }
+  .cell{
+    aspect-ratio:1;
+    border:1px solid var(--line);
+    background:var(--card);
+    border-radius:3px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    position:relative;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+  .cell:hover{ transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+  .cell.empty{ visibility:hidden; cursor:default; }
+  .cell .daynum{
+    font-family:'Courier New', monospace;
+    font-size:11px;
+    color:var(--muted);
+    position:absolute;
+    top:4px;
+    left:6px;
+  }
+  .cell .hrs{
+    font-family:'Courier New', monospace;
+    font-weight:700;
+    font-size:15px;
+    color:var(--ink);
+  }
+  .cell.today{ border-color:var(--ink); border-width:2px; }
+  .cell.has-log{ border-color: transparent; }
+  .legend{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-family:'Courier New', monospace;
+    font-size:10px;
+    color:var(--muted);
+    margin:18px 0 0;
+    justify-content:flex-end;
+  }
+  .swatch{ width:11px; height:11px; border-radius:2px; border:1px solid var(--line); }
+
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(18,24,26,0.55);
+    display:none; align-items:center; justify-content:center; z-index:10;
+  }
+  .modal-overlay.open{ display:flex; }
+  .modal{
+    background:var(--card);
+    width:280px;
+    padding:22px;
+    border-radius:4px;
+    border:1px solid var(--line);
+  }
+  .modal h2{
+    margin:0 0 2px;
+    font-size:18px;
+  }
+  .modal .modal-date{
+    font-family:'Courier New', monospace;
+    font-size:11px;
+    color:var(--muted);
+    margin-bottom:16px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+  }
+  .modal label{
+    font-family:'Courier New', monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    color:var(--muted);
+    display:block;
+    margin-bottom:6px;
+  }
+  .modal input[type="text"]{
+    width:100%;
+    padding:9px 10px;
+    font-size:20px;
+    font-family:'Courier New', monospace;
+    border:1px solid var(--ink);
+    border-radius:2px;
+    margin-bottom:14px;
+    background:var(--paper);
+    text-align:center;
+    letter-spacing:0.02em;
+  }
+  .modal-actions{
+    display:flex;
+    gap:8px;
+  }
+  .modal-actions button{
+    flex:1;
+    padding:9px 0;
+    border-radius:2px;
+    font-family:'Courier New', monospace;
+    font-size:12px;
+    letter-spacing:0.04em;
+    cursor:pointer;
+    border:1px solid var(--ink);
+  }
+  .btn-save{ background:var(--moss); color:#fff; border-color:var(--moss); }
+  .btn-clear{ background:none; color:var(--ink); }
+  .btn-cancel{ background:none; color:var(--muted); }
+
+  .toast{
+    position:fixed;
+    bottom:24px;
+    left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--ink);
+    color:var(--paper);
+    padding:9px 18px;
+    border-radius:3px;
+    font-family:'Courier New', monospace;
+    font-size:12px;
+    opacity:0;
+    transition: all 0.25s ease;
+    pointer-events:none;
+    z-index:20;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (max-width:480px){
+    .cell .hrs{ font-size:12px; }
+    .stat{ padding:10px; }
+    .stat .num{ font-size:20px; }
+    .subject-card .metrics{ gap:14px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="masthead">
+    <h1 id="titleHome">Practice Log</h1>
+    <div class="sub">hours, kept honest</div>
+  </div>
+
+  <!-- HOME VIEW -->
+  <div class="view active" id="homeView">
+    <div class="subject-list" id="subjectList"></div>
+    <div class="empty-state" id="emptyState" style="display:none;">
+      No subjects yet — add one below to start logging practice hours.
+    </div>
+    <div class="add-subject">
+      <input type="text" id="newSubjectInput" placeholder="New subject, e.g. Piano, Java, Guitar">
+      <button id="addSubjectBtn">Add</button>
+    </div>
+  </div>
+
+  <!-- CALENDAR VIEW -->
+  <div class="view" id="calView">
+    <div class="cal-header">
+      <a class="back-link" id="backLink">&larr; all subjects</a>
+      <div class="subject-switch">
+        <select id="subjectSelect"></select>
+      </div>
+    </div>
+
+    <div class="stats" id="stats">
+      <div class="stat"><div class="num" id="statTotal">0</div><div class="lbl">Total hrs</div></div>
+      <div class="stat"><div class="num" id="statMonth">0</div><div class="lbl">This month</div></div>
+      <div class="stat"><div class="num" id="statStreak">0</div><div class="lbl">Day streak</div></div>
+    </div>
+
+    <div class="nav">
+      <button id="prevBtn">&larr; prev</button>
+      <div class="month-label" id="monthLabel"></div>
+      <button id="nextBtn">next &rarr;</button>
+    </div>
+
+    <div class="grid" id="dowRow"></div>
+    <div class="grid" id="calGrid"></div>
+
+    <div class="legend">
+      <span>less</span>
+      <span class="swatch" style="background:#ffffff"></span>
+      <span class="swatch" style="background:#dce7de"></span>
+      <span class="swatch" style="background:#a9c7b3"></span>
+      <span class="swatch" style="background:#6f9b7d"></span>
+      <span class="swatch" style="background:#3c5a4a"></span>
+      <span>more</span>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="overlay">
+  <div class="modal">
+    <h2>Log practice</h2>
+    <div class="modal-date" id="modalDate"></div>
+    <label for="hoursInput">Hours</label>
+    <input type="text" inputmode="decimal" pattern="[0-9]*" id="hoursInput" placeholder="e.g. 1.5">
+    <div class="modal-actions">
+      <button class="btn-cancel" id="cancelBtn">Cancel</button>
+      <button class="btn-clear" id="clearBtn">Clear</button>
+      <button class="btn-save" id="saveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Point this at your running Express backend (see backend/README.md).
+const API_BASE = 'http://localhost:3001/api';
+
+let subjects = []; // [{id, name}]
+let entriesCache = {}; // { subjectId: { 'YYYY-MM-DD': hours } }
+let activeSubjectId = null;
+let current = new Date();
+let selectedDate = null;
+
+const homeView = document.getElementById('homeView');
+const calView = document.getElementById('calView');
+const subjectList = document.getElementById('subjectList');
+const emptyState = document.getElementById('emptyState');
+const dowRow = document.getElementById('dowRow');
+const calGrid = document.getElementById('calGrid');
+const monthLabel = document.getElementById('monthLabel');
+const overlay = document.getElementById('overlay');
+const modalDate = document.getElementById('modalDate');
+const hoursInput = document.getElementById('hoursInput');
+const toast = document.getElementById('toast');
+const subjectSelect = document.getElementById('subjectSelect');
+
+const DOW = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+DOW.forEach(d => {
+  const el = document.createElement('div');
+  el.className = 'dow';
+  el.textContent = d;
+  dowRow.appendChild(el);
+});
+
+function fmtKey(y,m,d){
+  return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+function todayKey(){
+  const t = new Date();
+  return fmtKey(t.getFullYear(), t.getMonth(), t.getDate());
+}
+function colorFor(hrs){
+  if(!hrs) return '#ffffff';
+  if(hrs < 0.75) return '#dce7de';
+  if(hrs < 1.5) return '#a9c7b3';
+  if(hrs < 3) return '#6f9b7d';
+  return '#3c5a4a';
+}
+function round1(n){ return Math.round(n*100)/100; }
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(()=> toast.classList.remove('show'), 1600);
+}
+// ---------- API ----------
+async function apiGet(path){
+  const res = await fetch(`${API_BASE}${path}`);
+  if(!res.ok) throw new Error(`GET ${path} failed (${res.status})`);
+  return res.json();
+}
+async function apiSend(method, path, body){
+  const res = await fetch(`${API_BASE}${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  if(!res.ok) throw new Error(`${method} ${path} failed (${res.status})`);
+  if(res.status === 204) return null;
+  return res.json();
+}
+
+async function loadSubjects(){
+  try{
+    subjects = await apiGet('/subjects');
+  }catch(e){
+    subjects = [];
+    showToast('Could not reach server — is the backend running?');
+  }
+}
+async function loadEntriesFor(id){
+  if(entriesCache[id]) return entriesCache[id];
+  try{
+    entriesCache[id] = await apiGet(`/subjects/${id}/entries`);
+  }catch(e){
+    entriesCache[id] = {};
+    showToast('Could not load entries — is the backend running?');
+  }
+  return entriesCache[id];
+}
+
+// ---------- routing ----------
+function showHome(){
+  activeSubjectId = null;
+  homeView.classList.add('active');
+  calView.classList.remove('active');
+  renderHome();
+}
+async function showCalendar(id){
+  activeSubjectId = id;
+  await loadEntriesFor(id);
+  homeView.classList.remove('active');
+  calView.classList.add('active');
+  populateSubjectSelect();
+  current = new Date();
+  renderCalendar();
+}
+
+document.getElementById('titleHome').addEventListener('click', showHome);
+document.getElementById('backLink').addEventListener('click', showHome);
+subjectSelect.addEventListener('change', async (e) => {
+  await showCalendar(e.target.value);
+});
+
+// ---------- home rendering ----------
+function computeSubjectStats(id){
+  const entries = entriesCache[id] || {};
+  let total = 0;
+  Object.values(entries).forEach(h => total += h);
+  return { total: round1(total), streak: computeStreak(entries) };
+}
+
+async function renderHome(){
+  subjectList.innerHTML = '';
+  if(subjects.length === 0){
+    emptyState.style.display = 'block';
+    return;
+  }
+  emptyState.style.display = 'none';
+
+  for(const s of subjects){
+    await loadEntriesFor(s.id);
+    const { total, streak } = computeSubjectStats(s.id);
+    const card = document.createElement('div');
+    card.className = 'subject-card';
+    card.innerHTML = `
+      <div class="name">${escapeHtml(s.name)}<span class="arrow">&rarr;</span></div>
+      <div class="metrics">
+        <div class="metric"><div class="num">${total}</div><div class="lbl">Total hrs</div></div>
+        <div class="metric"><div class="num">${streak}</div><div class="lbl">Streak</div></div>
+      </div>
+    `;
+    card.addEventListener('click', () => showCalendar(s.id));
+    subjectList.appendChild(card);
+  }
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+document.getElementById('addSubjectBtn').addEventListener('click', addSubject);
+document.getElementById('newSubjectInput').addEventListener('keydown', (e) => {
+  if(e.key === 'Enter') addSubject();
+});
+async function addSubject(){
+  const input = document.getElementById('newSubjectInput');
+  const name = input.value.trim();
+  if(!name){ showToast('Enter a subject name'); return; }
+  try{
+    const s = await apiSend('POST', '/subjects', { name });
+    subjects.push(s);
+    entriesCache[s.id] = {};
+    input.value = '';
+    renderHome();
+    showToast('Subject added');
+  }catch(e){
+    showToast('Could not add subject — is the backend running?');
+  }
+}
+
+// ---------- calendar rendering ----------
+function populateSubjectSelect(){
+  subjectSelect.innerHTML = '';
+  subjects.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.id;
+    opt.textContent = s.name;
+    if(s.id === activeSubjectId) opt.selected = true;
+    subjectSelect.appendChild(opt);
+  });
+}
+
+function renderCalendar(){
+  const y = current.getFullYear();
+  const m = current.getMonth();
+  monthLabel.textContent = current.toLocaleString('default', { month: 'long', year: 'numeric' });
+
+  calGrid.innerHTML = '';
+  const firstDow = new Date(y, m, 1).getDay();
+  const daysInMonth = new Date(y, m+1, 0).getDate();
+  const entries = entriesCache[activeSubjectId] || {};
+
+  for(let i=0;i<firstDow;i++){
+    const el = document.createElement('div');
+    el.className = 'cell empty';
+    calGrid.appendChild(el);
+  }
+
+  const tKey = todayKey();
+
+  for(let d=1; d<=daysInMonth; d++){
+    const key = fmtKey(y,m,d);
+    const hrs = entries[key];
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (key===tKey ? ' today':'') + (hrs ? ' has-log':'');
+    if(hrs) cell.style.background = colorFor(hrs);
+
+    const dayNum = document.createElement('div');
+    dayNum.className = 'daynum';
+    dayNum.textContent = d;
+    cell.appendChild(dayNum);
+
+    if(hrs){
+      const hrsEl = document.createElement('div');
+      hrsEl.className = 'hrs';
+      hrsEl.textContent = hrs;
+      cell.appendChild(hrsEl);
+    }
+
+    cell.addEventListener('click', () => openModal(key));
+    calGrid.appendChild(cell);
+  }
+
+  updateStats();
+}
+
+function updateStats(){
+  const y = current.getFullYear();
+  const m = current.getMonth();
+  const entries = entriesCache[activeSubjectId] || {};
+  let total = 0, monthTotal = 0;
+  Object.keys(entries).forEach(k => {
+    total += entries[k];
+    const [ey,em] = k.split('-').map(Number);
+    if(ey===y && em-1===m) monthTotal += entries[k];
+  });
+  document.getElementById('statTotal').textContent = round1(total);
+  document.getElementById('statMonth').textContent = round1(monthTotal);
+  document.getElementById('statStreak').textContent = computeStreak(entries);
+}
+
+function computeStreak(entries){
+  let streak = 0;
+  let d = new Date();
+  while(true){
+    const key = fmtKey(d.getFullYear(), d.getMonth(), d.getDate());
+    if(entries[key] && entries[key] > 0){
+      streak++;
+      d.setDate(d.getDate()-1);
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+function openModal(key){
+  selectedDate = key;
+  const [y,m,d] = key.split('-').map(Number);
+  const dateObj = new Date(y, m-1, d);
+  modalDate.textContent = dateObj.toLocaleDateString('default', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+  const entries = entriesCache[activeSubjectId] || {};
+  hoursInput.value = entries[key] || '';
+  overlay.classList.add('open');
+  setTimeout(()=>{ hoursInput.focus(); hoursInput.select(); }, 50);
+}
+function closeModal(){
+  overlay.classList.remove('open');
+  selectedDate = null;
+}
+document.getElementById('cancelBtn').addEventListener('click', closeModal);
+overlay.addEventListener('click', (e) => { if(e.target === overlay) closeModal(); });
+
+// restrict keyboard entry to digits + one decimal point, works with numeric keypad
+hoursInput.addEventListener('input', () => {
+  let v = hoursInput.value.replace(/[^0-9.]/g, '');
+  const parts = v.split('.');
+  if(parts.length > 2) v = parts[0] + '.' + parts.slice(1).join('');
+  hoursInput.value = v;
+});
+hoursInput.addEventListener('keydown', (e) => {
+  if(e.key === 'Enter') document.getElementById('saveBtn').click();
+});
+
+document.getElementById('saveBtn').addEventListener('click', async () => {
+  const val = parseFloat(hoursInput.value);
+  if(isNaN(val) || val < 0){
+    showToast('Enter a valid number of hours');
+    return;
+  }
+  const entries = entriesCache[activeSubjectId] || (entriesCache[activeSubjectId] = {});
+  const id = activeSubjectId, date = selectedDate;
+  try{
+    if(val === 0){
+      await apiSend('DELETE', `/subjects/${id}/entries/${date}`);
+      delete entries[date];
+    } else {
+      await apiSend('PUT', `/subjects/${id}/entries/${date}`, { hours: val });
+      entries[date] = val;
+    }
+    renderCalendar();
+    closeModal();
+    showToast('Saved');
+  }catch(e){
+    showToast('Could not save — is the backend running?');
+  }
+});
+
+document.getElementById('clearBtn').addEventListener('click', async () => {
+  const entries = entriesCache[activeSubjectId] || {};
+  const id = activeSubjectId, date = selectedDate;
+  if(date && entries[date] !== undefined){
+    try{
+      await apiSend('DELETE', `/subjects/${id}/entries/${date}`);
+      delete entries[date];
+      renderCalendar();
+    }catch(e){
+      showToast('Could not clear — is the backend running?');
+      return;
+    }
+  }
+  closeModal();
+  showToast('Cleared');
+});
+
+document.getElementById('prevBtn').addEventListener('click', () => {
+  current.setMonth(current.getMonth()-1);
+  renderCalendar();
+});
+document.getElementById('nextBtn').addEventListener('click', () => {
+  current.setMonth(current.getMonth()+1);
+  renderCalendar();
+});
+
+(async function init(){
+  await loadSubjects();
+  showHome();
+})();
+</script>
+</body>
+</html>
